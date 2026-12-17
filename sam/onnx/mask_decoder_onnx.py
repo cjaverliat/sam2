@@ -30,12 +30,14 @@ class MaskDecoderOnnx(torch.nn.Module):
         self,
         onnx_dir: str | Path,
         use_high_res: bool,
+        num_multimask_outputs: int,
         device: torch.device,
         use_trt: bool = True,
         trt_opts: TensorRTOptions | None = None,
     ):
         super().__init__()
         self.use_high_res = use_high_res
+        self.num_multimask_outputs = num_multimask_outputs
         # Projection is baked into the image-encoder graph; identities keep the
         # orchestration's conv_s0/conv_s1 calls as harmless no-ops.
         self.conv_s0 = torch.nn.Identity()
