@@ -694,6 +694,29 @@ class Sam2Predictor(SamTrackerBase):
             obj_scores_logits=obj_scores_logits,
         )
 
+    @_half_inference
+    def use_mask_as_output(
+            self,
+            orig_hw: tuple[int, int],
+            img_embeddings: list[torch.Tensor],
+            masks_logits: torch.Tensor,
+            multimask_output: bool = True,
+    ) -> MaskletResult:
+        """Return a mask prompt as the prediction, as the base model does."""
+        mask = (self._transforms.downscale_masks_logits(masks_logits) > 0).float()
+        *_, obj_ptrs, obj_scores_logits = self._use_mask_as_output(
+            img_embeddings[-1], img_embeddings[:-1], mask
+        )
+        n_masks = self.sam_mask_decoder.num_multimask_outputs if multimask_output else 1
+        return MaskletResult(
+            masks_logits=self._transforms.upscale_masks_logits(
+                masks_logits, orig_hw
+            ).expand(-1, n_masks, -1, -1),
+            ious=mask.new_ones(1, n_masks),
+            obj_ptrs=obj_ptrs,
+            obj_scores_logits=obj_scores_logits,
+        )
+
 
 @dataclass
 class Sam2VideoPredictorState:
@@ -819,6 +842,18 @@ class Sam2VideoPredictor(Sam2Predictor):
                     if prompt.masks_logits is not None
                     else None
                 )
+
+                if (
+                    self.use_mask_input_as_output_without_sam
+                    and masks_logits is not None
+                    and point_coords is None
+                    and boxes is None
+                ):
+                    results.append(self.use_mask_as_output(
+                        state.video_hw, img_embeddings, masks_logits, multimask_output
+                    ))
+                    decoded_obj_ids.append(obj_id)
+                    continue
 
                 prompt_embeddings = self.encode_prompts(
                     orig_hw=state.video_hw,

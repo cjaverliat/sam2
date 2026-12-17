@@ -199,7 +199,9 @@ def attach_onnx_blocks(
     model.memory_encoder = MemoryEncoderOnnx(onnx_dir, device, use_trt, trt_opts)
     model.memory_attention = MemoryAttentionOnnx(onnx_dir, device, use_trt, trt_opts)
     model.sam_mask_decoder = MaskDecoderOnnx(
-        onnx_dir, manifest["use_high_res"], device, use_trt=use_trt, trt_opts=trt_opts)
+        onnx_dir, manifest["use_high_res"],
+        model.sam_mask_decoder.num_multimask_outputs, device,
+        use_trt=use_trt, trt_opts=trt_opts)
     model.sam_prompt_encoder = PromptEncoderOnnx(onnx_dir, device, use_trt, trt_opts)
 
     # Note: the export's --max-cond-frames only *sizes* the memory_attention TRT engine
